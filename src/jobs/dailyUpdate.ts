@@ -4,7 +4,7 @@ import { runTrackedDailyUpdate } from './trackedDailyUpdate';
 
 export async function runDailyUpdate(): Promise<void> {
   await runTrackedDailyUpdate(async () => {
-    await syncMissingPlayerDisplayNames();
+    // await syncMissingPlayerDisplayNames();
     const newDays = await discoverNewCotdDays();
     console.log(`[daily] discovered ${newDays} new day(s)`);
 

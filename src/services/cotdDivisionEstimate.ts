@@ -1,10 +1,11 @@
+import { COTD_DIVISION_SIZE } from '../db/schema';
+
 export interface CotdDivisionSample {
   rating: number;
   rank: number;
   fieldSize: number;
 }
 
-const DIVISION_SIZE = 64;
 const MAX_NEIGHBOR_SAMPLES = 200;
 
 export function estimateCotdDivision(
@@ -31,5 +32,5 @@ export function estimateCotdDivision(
     / nearestSamples.length;
   const estimatedRank = averagePercentile * Math.max(0, averageFieldSize - 1) + 1;
 
-  return Math.floor((estimatedRank - 1) / DIVISION_SIZE) + 1;
+  return Math.floor((estimatedRank - 1) / COTD_DIVISION_SIZE) + 1;
 }

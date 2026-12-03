@@ -112,7 +112,7 @@ requests. Dependabot checks weekly for Bun dependency and GitHub Actions
 updates.
 
 On a Linux host with Bash, GNU `date`, and Bun installed, start the daily
-19:30 Europe/Paris update scheduler from the project root:
+19:20 Europe/Paris update scheduler from the project root:
 
 ```bash
 bash scripts/schedule-daily-update.sh start
@@ -141,7 +141,8 @@ The bot registers slash commands from `src/commands/`:
 - `/duel` — compare shared COTD results all time or over a customizable “last N days, weeks, months, or years” duration; view win rates and rating trends, and copy a comparison link
 - `/players/:accountId` — shareable player profile with rank, rating, COTD division estimate, eligible-era peak, recent placements, and rating history
 - `/cotd` — browse recent processed COTDs
-- `/cotd/:cupId` — view the top 100 available placements for a COTD
+- `/cotd/:cupId` — view the top 100 available placements and each division's
+  Strength of Field (average pre-COTD rating, grouped by 64 placements)
 - `/ratings` — explanation of rating eligibility, tiers, and history
 - `/terms` — Terms of Service
 - `/privacy` — Privacy Policy

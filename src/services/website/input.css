@@ -29,6 +29,17 @@
   .intro { @apply mb-6 text-[#a4afbd]; }
   .muted { @apply text-[#a4afbd]; }
   .panel { @apply my-4 rounded-xl border border-[#293442] bg-[#171e29] p-5 max-[560px]:p-4; }
+  .cotd-sof { @apply my-4 rounded-xl border border-[#293442] bg-[#171e29] p-4; }
+  .cotd-sof-heading { @apply mb-3 flex items-baseline justify-between gap-3 max-[560px]:items-start max-[560px]:flex-col; }
+  .cotd-sof-heading h2 { @apply m-0 text-base; }
+  .cotd-sof-heading p { @apply m-0 text-xs; }
+  .cotd-sof-grid { @apply grid grid-cols-[repeat(auto-fit,minmax(100px,1fr))] gap-2; }
+  .cotd-sof-division { @apply flex flex-col gap-0.5 rounded-lg border border-[#293442] bg-[#10151e]/60 px-3 py-2 text-center; }
+  .cotd-sof-division strong { @apply text-lg leading-tight text-[#75d8ca]; }
+  .cotd-sof-division span { @apply text-xs text-[#a4afbd]; }
+  .cotd-sof-tier { @apply mx-auto mt-1 flex w-fit max-w-full items-center gap-1 rounded-full border bg-black/20 px-2 py-1; }
+  .cotd-sof-tier span { @apply break-words text-[10px] leading-tight font-semibold; }
+  .cotd-sof-tier img { @apply size-5 shrink-0 object-contain; }
   .table-wrap {
     @apply overflow-x-auto rounded-xl border border-[#293442];
     -webkit-overflow-scrolling: touch;

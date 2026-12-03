@@ -1,6 +1,7 @@
 import {
   getCotdDayById,
   getCotdResults,
+  getCotdDivisionStrengths,
   findAccountIdByDisplayName,
   getEligiblePeakRating,
   getEligibleRatingPlayerCount,
@@ -25,6 +26,7 @@ import {
   findAccountIdsByUsernames,
   findUsernamesByAccountIds,
 } from '../accountLookup';
+import { QUALIFYING_RATING_CONFIG } from '../glickoService';
 import {
   getDisplayNames as getCachedDisplayNames,
   refreshPlayerDisplayNames,
@@ -92,6 +94,13 @@ export interface WebsiteCotdResult {
   score: number | null;
 }
 
+export interface WebsiteCotdDivisionStrength {
+  division: number;
+  participantCount: number;
+  averageRating: number;
+  tier: PlayerRankTierInfo;
+}
+
 export interface WebsiteDuelCupResult {
   cupId: number;
   cotdDate: string;
@@ -143,7 +152,11 @@ export interface WebsiteDataSource {
   getRecentProcessedCotdDays(limit: number): Promise<SelectCotdDay[]>;
   getPlayerProfile(accountId: string): Promise<WebsitePlayerProfile | null>;
   getPlayerCotdResults(accountId: string, page: number, limit: number): Promise<{ results: WebsitePlayerCotdResult[]; total: number }>;
-  getCotdDetail(cupId: number): Promise<{ day: SelectCotdDay; results: WebsiteCotdResult[] } | null>;
+  getCotdDetail(cupId: number): Promise<{
+    day: SelectCotdDay;
+    results: WebsiteCotdResult[];
+    divisionStrengths: WebsiteCotdDivisionStrength[];
+  } | null>;
   getPlayerRatingTrend(accountId: string, dateRange: WebsiteDuelDateRange): Promise<WebsitePlayerHistoryPoint[]>;
   getDuelCupResults(firstAccountId: string, secondAccountId: string, page: number, limit: number, dateRange: WebsiteDuelDateRange): Promise<WebsiteDuelCupPage>;
 }
@@ -299,10 +312,21 @@ async function getCotdDetail(cupId: number) {
   const day = await getCotdDayById(cupId);
   if (!day?.processedAt) return null;
 
-  const results = await getCotdResults(cupId, 100);
+  const [results, rawDivisionStrengths] = await Promise.all([
+    getCotdResults(cupId, 100),
+    getCotdDivisionStrengths(cupId, QUALIFYING_RATING_CONFIG.initialRating),
+  ]);
+  const divisionStrengths: WebsiteCotdDivisionStrength[] = [];
+  for (const strength of rawDivisionStrengths) {
+    divisionStrengths.push({
+      ...strength,
+      tier: await getPlayerTier(strength.averageRating),
+    });
+  }
   const names = await getDisplayNames(results.map(result => result.player));
   return {
     day,
+    divisionStrengths,
     results: results.map(result => ({
       ...result,
       username: names.get(result.player) ?? result.player,

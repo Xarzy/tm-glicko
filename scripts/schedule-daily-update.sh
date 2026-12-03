@@ -7,6 +7,7 @@ LOG_DIR="$PROJECT_ROOT/logs"
 LOG_FILE="$LOG_DIR/daily-update.log"
 PID_FILE="$LOG_DIR/daily-update.pid"
 SCHEDULE_TZ="Europe/Paris"
+HOUR_NEXT_RUN="19:20"
 
 timestamp() {
   TZ="$SCHEDULE_TZ" date '+%Y-%m-%d %H:%M:%S %Z'
@@ -18,9 +19,9 @@ run_scheduler() {
 
   while true; do
     now="$(TZ="$SCHEDULE_TZ" date +%s)"
-    next_run="$(TZ="$SCHEDULE_TZ" date -d 'today 19:30' +%s)"
+    next_run="$(TZ="$SCHEDULE_TZ" date -d "today $HOUR_NEXT_RUN" +%s)"
     if (( next_run <= now )); then
-      next_run="$(TZ="$SCHEDULE_TZ" date -d 'tomorrow 19:30' +%s)"
+      next_run="$(TZ="$SCHEDULE_TZ" date -d "tomorrow $HOUR_NEXT_RUN" +%s)"
     fi
 
     wait_seconds=$((next_run - now))
