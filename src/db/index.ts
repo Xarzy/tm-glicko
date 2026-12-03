@@ -19,6 +19,7 @@ import {
   type InsertChallengeLeaderboard,
   type InsertPlayerRatingHistory,
   MIN_RANKED_COTDS,
+  COTD_DIVISION_SIZE,
 } from './schema.ts';
 
 export const LEADERBOARD_CONFIDENCE_MULTIPLIER = 0.5;
@@ -574,6 +575,40 @@ export async function getCotdResults(cupId: number, limit = 100): Promise<
     .where(eq(challengeLeaderboardsTable.challengeId, day.qualifierChallengeId))
     .orderBy(asc(challengeLeaderboardsTable.rank))
     .limit(limit);
+}
+
+export async function getCotdDivisionStrengths(
+  cupId: number,
+  initialRating: number,
+): Promise<{ division: number; participantCount: number; averageRating: number }[]> {
+  if (!Number.isFinite(initialRating)) {
+    throw new Error('Initial qualifying rating must be a finite number.');
+  }
+
+  const day = await getCotdDayById(cupId);
+  if (!day?.qualifierChallengeId) return [];
+
+  const division = sql<number>`CAST((${challengeLeaderboardsTable.rank} - 1) / ${COTD_DIVISION_SIZE} AS INTEGER) + 1`;
+  return db.select({
+    division,
+    participantCount: sql<number>`count(*)`,
+    averageRating: sql<number>`avg(coalesce((
+      SELECT ${playerRatingHistoryTable.rating}
+      FROM ${playerRatingHistoryTable}
+      WHERE ${playerRatingHistoryTable.accountId} = ${challengeLeaderboardsTable.player}
+        AND ${playerRatingHistoryTable.mode} = 'qualifying'
+        AND ${playerRatingHistoryTable.cotdDate} < ${day.cotdDate}
+      ORDER BY ${playerRatingHistoryTable.cotdDate} DESC, ${playerRatingHistoryTable.id} DESC
+      LIMIT 1
+    ), ${initialRating}))`,
+  })
+    .from(challengeLeaderboardsTable)
+    .where(and(
+      eq(challengeLeaderboardsTable.challengeId, day.qualifierChallengeId),
+      gt(challengeLeaderboardsTable.rank, 0),
+    ))
+    .groupBy(division)
+    .orderBy(asc(division));
 }
 
 export async function setQualifierChallengeId(cupId: number, challengeId: number) {

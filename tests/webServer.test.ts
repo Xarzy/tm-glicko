@@ -130,6 +130,12 @@ function createDataSource(overrides: Partial<WebsiteDataSource> = {}): WebsiteDa
     }),
     getCotdDetail: async () => ({
       day: cotdDay,
+      divisionStrengths: [{
+        division: 1,
+        participantCount: 64,
+        averageRating: 2_345.67,
+        tier,
+      }],
       results: [{ player: accountId, username: 'Player', rank: 12, score: 6000 }],
     }),
     ...overrides,
@@ -193,6 +199,12 @@ test('serves a searchable, paginated leaderboard and recent COTDs', async () => 
     expect(favicon.status).toBe(200);
     expect(favicon.headers.get('content-type')).toContain('image/x-icon');
     expect((await favicon.arrayBuffer()).byteLength).toBeGreaterThan(0);
+
+    const rankIcon = await fetch(`${baseUrl}/images/m1.png`);
+    expect(rankIcon.status).toBe(200);
+    expect(rankIcon.headers.get('content-type')).toContain('image/png');
+    expect((await rankIcon.arrayBuffer()).byteLength).toBeGreaterThan(0);
+    expect((await fetch(`${baseUrl}/images/not-an-icon.png`)).status).toBe(404);
 
     const stylesheet = await fetch(`${baseUrl}/assets/site.css`);
     expect(stylesheet.status).toBe(200);
@@ -334,7 +346,7 @@ test('serves the page shell before waiting for leaderboard data', async () => {
     },
     getCotdDetail: async () => {
       dataCalls += 1;
-      return { day: cotdDay, results: [] };
+      return { day: cotdDay, results: [], divisionStrengths: [] };
     },
   });
 
@@ -754,6 +766,10 @@ test('lists recent COTDs and renders their placements', async () => {
     const detail = await fetchPage(`${baseUrl}/cotd/${cotdDay.cupId}`);
     const html = await detail.text();
     expect(detail.status).toBe(200);
+    expect(html).toContain('Strength of Field');
+    expect(html).toContain('Div 1');
+    expect(html).toContain('2,345.7');
+    expect(html).toContain('Master 1 Division III');
     expect(html).toContain('Placement');
     expect(html).toContain('Player');
     expect(html).toContain('6,000');
@@ -763,7 +779,7 @@ test('lists recent COTDs and renders their placements', async () => {
 
 test('displays when a COTD has no stored placement data', async () => {
   await withServer(createDataSource({
-    getCotdDetail: async () => ({ day: cotdDay, results: [] }),
+    getCotdDetail: async () => ({ day: cotdDay, results: [], divisionStrengths: [] }),
   }), async baseUrl => {
     const response = await fetchPage(`${baseUrl}/cotd/${cotdDay.cupId}`);
     expect(response.status).toBe(200);

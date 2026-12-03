@@ -294,6 +294,37 @@ test('challenge leaderboards are saved transactionally and read in rank order', 
   });
 });
 
+test('division Strength of Field uses pre-COTD ratings and groups placements by 64', async () => {
+  const cupId = 20261003;
+  await database.insertCotdDaysIfNew([createCup(cupId, {
+    cotdDate: '2026-10-03',
+    qualifierChallengeId: 4200,
+    processedAt: new Date(),
+  })]);
+  await database.saveChallengeLeaderboard(4200, [
+    { player: 'first', rank: 1 },
+    { player: 'last-in-first', rank: 64 },
+    { player: 'first-in-second', rank: 65 },
+    { player: 'first-in-third', rank: 129 },
+    { player: 'invalid-rank', rank: 0 },
+  ]);
+  await database.batchInsertRatingHistory([
+    { accountId: 'first', cupId: 1, cotdDate: '2026-10-02', mode: 'qualifying', rating: 2_000, rd: 100, rank: 1, isFlagged: false },
+    { accountId: 'first', cupId, cotdDate: '2026-10-03', mode: 'qualifying', rating: 9_000, rd: 100, rank: 1, isFlagged: false },
+    { accountId: 'last-in-first', cupId: 2, cotdDate: '2026-10-01', mode: 'qualifying', rating: 1_000, rd: 100, rank: 2, isFlagged: false },
+    { accountId: 'first-in-second', cupId, cotdDate: '2026-10-03', mode: 'qualifying', rating: 5_000, rd: 100, rank: 3, isFlagged: false },
+    { accountId: 'first-in-third', cupId: 3, cotdDate: '2026-10-02', mode: 'qualifying', rating: 2_800, rd: 100, rank: 4, isFlagged: false },
+  ]);
+
+  expect(await database.getCotdDivisionStrengths(cupId, 1_500)).toEqual([
+    { division: 1, participantCount: 2, averageRating: 1_500 },
+    { division: 2, participantCount: 1, averageRating: 1_500 },
+    { division: 3, participantCount: 1, averageRating: 2_800 },
+  ]);
+  expect(await database.getCotdDivisionStrengths(999999, 1_500)).toEqual([]);
+  await expect(database.getCotdDivisionStrengths(cupId, Number.NaN)).rejects.toThrow('finite number');
+});
+
 test('rating histories filter ineligible rows and calculate peaks and changes', async () => {
   await database.insertCotdDaysIfNew(Array.from({ length: 12 }, (_, index) => {
     const day = index + 1;

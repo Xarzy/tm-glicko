@@ -10,6 +10,9 @@ import { CotdList } from './components/cotd-list';
 import { parsePaginationPage } from './components/pagination';
 import { renderCotdDetail } from './pages/cotd';
 import { PLAYER_COTD_PAGE_SIZE, renderPlayerCotdResultsFragment, renderPlayerProfile } from './pages/player';
+import { TRACKMANIA_RANKS } from '../rankService';
+
+const rankIconFiles = new Set(TRACKMANIA_RANKS.map(rank => rank.iconFile));
 
 async function getDataSource(data?: WebsiteDataSource): Promise<WebsiteDataSource> {
   return data ?? (await import('./data')).websiteData;
@@ -39,6 +42,22 @@ export function createWebsiteApp(data?: WebsiteDataSource) {
   });
 
   app.all('/health', context => context.json({ status: 'ok' }));
+  app.get('/images/:imageName', async context => {
+    const imageName = context.req.param('imageName');
+    if (!rankIconFiles.has(imageName)) return context.text('Not found', 404);
+
+    const image = Bun.file(join(import.meta.dir, '../../../images', imageName));
+    if (!(await image.exists())) {
+      console.error(`[web] Rank icon is missing from images/${imageName}.`);
+      return context.text('Rank icon is unavailable.', 500);
+    }
+    return new Response(image, {
+      headers: {
+        'content-type': 'image/png',
+        'cache-control': 'public, max-age=86400',
+      },
+    });
+  });
   app.get('/favicon.ico', async context => {
     const favicon = Bun.file(join(import.meta.dir, '../../../public/favicon.ico'));
     if (!(await favicon.exists())) {
